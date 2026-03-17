@@ -3,26 +3,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from app.core.config import settings
 from app.core.database import engine, Base
-from app.api.routes import auth
-
-# ----------------------------------------
-# CRÉATION DES TABLES AU DÉMARRAGE
-# ----------------------------------------
+from app.api.routes import auth, users, likes, favorites, messages, comments, ai
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Au démarrage : crée les tables si elles n'existent pas
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     print("✅ Tables créées avec succès")
     yield
-    # À l'arrêt : ferme les connexions
     await engine.dispose()
     print("👋 Serveur arrêté proprement")
-
-# ----------------------------------------
-# INITIALISATION DE FASTAPI
-# ----------------------------------------
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -33,34 +23,28 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# ----------------------------------------
-# CORS - autoriser Expo à parler à l'API
-# ----------------------------------------
-
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # En production on mettra l'URL exacte
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# ----------------------------------------
-# ROUTES
-# ----------------------------------------
-
 app.include_router(auth.router)
-
-# ----------------------------------------
-# ROUTE DE TEST
-# ----------------------------------------
+app.include_router(users.router)
+app.include_router(likes.router)
+app.include_router(favorites.router)
+app.include_router(messages.router)
+app.include_router(comments.router)
+app.include_router(ai.router)
 
 @app.get("/")
 async def root():
     return {
         "app": settings.APP_NAME,
         "version": settings.APP_VERSION,
-        "status": " Loulouka API is running !",
+        "status": "🚀 Loulouka API is running !",
         "docs": "/docs"
     }
 
